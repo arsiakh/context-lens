@@ -7,11 +7,13 @@
     "deploy": "vercel --prod",
     "typecheck": "tsc --noEmit",
     "test": "ts-node tests/validateSchema.ts && ts-node tests/validateRanges.test.ts && ts-node tests/validateAnalyzeInput.test.ts",
-    "validate": "npm run typecheck && npm test"
+    "validate": "npm run typecheck && npm test && npm run test:library-db",
+    "test:library-db": "node tests/libraryMigration.mjs"
   },
   "devDependencies": {
-    "@vercel/node": "^5.6.21",
+    "@electric-sql/pglite": "^0.6.4",
     "@types/node": "^22.0.0",
+    "@vercel/node": "^5.6.21",
     "ts-node": "^10.9.2",
     "typescript": "^5.4.0"
   },
