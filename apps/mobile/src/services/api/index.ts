@@ -39,7 +39,7 @@ export interface AnalyzePassageHint {
 
 export async function analyzePassage(text: string, hint: AnalyzePassageHint = {}): Promise<AnalyzeResponse> {
   if (!API_URL) {
-    throw new AnalyzeError("server", "API URL is not configured. Set EXPO_PUBLIC_API_URL.");
+    throw new AnalyzeError("server", "Analysis is unavailable in this build. Please update the app.");
   }
 
   if (await isDeviceOffline()) {

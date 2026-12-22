@@ -1,41 +1,44 @@
-# Personal-use readiness plan
+# Personal iPhone baseline
 
-Last reviewed: 2026-09-28
+Candidate reviewed on December 22, 2026. Reserve `v1.0.0-personal` for the verified commit on main. Keep later feature work on separate branches.
 
-This checklist separates work that can be verified automatically from checks that require the owner's physical iPhone and accounts.
+## Reproduce the build
 
-## Automated release hardening
+Follow the [Release install and renewal instructions](../README.md#run-on-a-personal-iphone). The candidate uses Node 22, Expo 57.0.34, React Native 0.86.3, Xcode 27.3, iOS 16.4 or later and bundle ID `com.arsiakh.contextlens`. Marketing version 1.0.0, iOS build 1. The reference prototype uses Expo 55.0.32.
 
-- [x] Use the supported Expo SDK 55 patch versions.
-- [x] Regenerate the local Expo CLI signing patch for the installed CLI version.
-- [x] Give the app its product name, stable slug, bundle identifier, version, and initial iOS build number.
-- [x] Remove the unused Sign in with Apple capability while building with a free Personal Team.
-- [x] Add a reproducible `books` and `notes` schema with owner-only row-level-security policies.
-- [x] Add aggregate backend and mobile validation commands.
-- [x] Run the entire mobile suite in continuous integration.
-- [x] Document setup, validation, database, device-installation, and deployment procedures.
-- [x] Record unresolved upstream dependency advisories without applying breaking forced fixes.
-- [x] Normalize every CocoaPods target to iOS 15.1 and compile React Native from source for Xcode 27 compatibility.
-- [x] Complete a native Xcode 27 simulator build, install, and launch smoke test.
+## Checks completed
 
-## Required owner checks before starting the trial
+- Backend, mobile and prototype validation passed. Expo Doctor passed 21 checks for mobile and 20 for the prototype.
+- The network regression test simulates a failed analysis, clears the camera state, retries and checks the submitted text, title and author against the original request.
+- The configured Vercel deployment returned 200 for health and 401 for an unauthenticated analysis request. These probes do not exercise a paid model request.
+- All three migrations applied in order to an isolated PostgreSQL instance with simulated Supabase roles. Anonymous library access was denied. Two users could not read one another’s rows, change the other user’s book or delete the other user’s note. The composite foreign key rejected a note linked to another owner’s book.
 
-- [x] Review and accept the Xcode licence in Xcode (or run `sudo xcodebuild -license` and review it) so CocoaPods can run.
-- [ ] Apply all Supabase migrations and inspect the live project for older permissive policies.
-- [ ] Confirm the deployed backend `/api/health` endpoint returns HTTP 200.
-- [ ] Build and install the current branch on the intended iPhone.
-- [ ] Confirm email/password and magic-link sign-in on the physical phone.
-- [ ] Complete sections 1–3 and the release smoke test in `MVP_USER_VALIDATION_CHECKLIST.md`.
-- [ ] Perform at least ten capture → OCR → analyze → Reader runs with real pages.
-- [ ] Save and reopen at least one passage after force-closing the app.
-- [ ] Exercise camera denial, offline analysis, timeout/retry, and session-expiry recovery.
-- [ ] Use a second account to confirm neither account can read the other's books or notes.
-- [ ] Record the build number, commit, device, iOS version, failures, and final pass decision.
+## Outstanding service checks
 
-## Trial acceptance rule
+- [ ] **Live Supabase** — Anonymous REST selects returned HTTP 200 with zero rows on all three tables. The library migration revokes anonymous privileges on books and notes. Verify the live grants, policies, constraints and migration history before assuming they match. Empty results alone do not establish isolation. Use the read-only queries below in the project SQL editor. Verify owner checks use `auth.uid() = user_id` and inspect any extra permissive policies. Test with two real accounts before signing off.
+- [ ] **OpenAI** — Check current project usage, budget thresholds and notification recipients in the owner dashboard. The server allows 20 analysis requests per user in a sliding hour. Model fallback can make multiple calls per request. This limit does not cap monthly spending.
+- [ ] **Dependencies** — After compatible fixes, npm audit reported 12 high and 2 moderate findings for mobile, 5 high and 4 moderate for the backend, and 12 high and 3 moderate for the prototype. No critical findings remained. Review the Expo dependency paths through plist and minimatch, and Vercel tooling including undici, before the next upgrade. Do not force framework downgrades.
 
-The build is ready for a one-week personal trial when automated validation passes and the owner checks above have no unresolved crash, data-loss, authentication, privacy, or core capture-to-reader failure. Cosmetic issues may be recorded for later if they do not block the primary journey.
+```sql
+select version from supabase_migrations.schema_migrations order by version;
+select relname, relrowsecurity, has_table_privilege('anon', oid, 'select') as anon_select
+from pg_class where relnamespace = 'public'::regnamespace
+  and relname in ('books', 'notes', 'annotation_feedback');
+select tablename, policyname, roles, cmd, qual, with_check from pg_policies
+where schemaname = 'public' and tablename in ('books', 'notes', 'annotation_feedback');
+select pg_get_constraintdef(oid) from pg_constraint
+where conrelid = 'public.notes'::regclass and contype = 'f';
+select pg_get_functiondef('public.upsert_book(text)'::regprocedure);
+```
 
-## Dependency-risk decision
+## Physical phone acceptance record
 
-Production packages are updated within their supported major/framework ranges. Remaining npm advisories are transitive dependencies in Expo/Metro and Vercel build tooling. Forced audit fixes are explicitly rejected because npm proposes incompatible framework downgrades. Re-audit before each release and resolve through supported upstream releases.
+Record the commit, device, iOS version, date and any failures. Check off only observed results on the same Release build.
+
+- [ ] Cold launch with the Mac off. Confirm the icon and splash match, with no preview button or latency overlay.
+- [ ] Sign in, photograph a page, compare OCR with the original and check the warning on a passage over 2,000 characters.
+- [ ] Go offline before analysis. Reconnect and retry without retaking the photo. Verify useful results and open vocabulary, in-book and real-world annotations across sample pages.
+- [ ] Save a passage. Force-close and reopen the app. Verify the session, book, exact text and annotations return.
+- [ ] Reinstall over the existing app using the same team and bundle ID. Sign in to the same account if necessary and reopen the saved passage. Avoid deleting unsynced local data.
+
+Once these checks and GitHub validation pass, merge the reviewed branch, verify main and tag the passing commit. Keep App Store work separate.

@@ -18,7 +18,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { useScanStore } from "../../stores/scanStore";
 import { useLatencyStore } from "../../stores/latencyStore";
-import { extractAndNormalize } from "../../services/ocr";
+import { MAX_CHARS } from "../../services/ocr/normalize";
+import { extractAndNormalize, OcrError } from "../../services/ocr";
 import { colors, radii } from "../../ui/theme";
 import PaperScreen from "../../ui/components/PaperScreen";
 import CaptureSelectionFrame from "./CaptureSelectionFrame";
@@ -43,7 +44,7 @@ export default function ScanScreen() {
   const [previewSize, setPreviewSize] = useState<Size | null>(null);
   const [selection, setSelection] = useState<Rect | null>(null);
   const {
-    status, imageUri, normalizedText, ocrError, bookTitleHint, authorHint,
+    status, imageUri, normalizedText, wasTruncated, ocrError, bookTitleHint, authorHint,
     setCaptured, setExtracting, setExtracted, setOcrError, setBookTitleHint, setAuthorHint,
     loadPreviewAnalysis, analyze, resetCaptureView,
   } = useScanStore();
@@ -103,7 +104,7 @@ export default function ScanScreen() {
       const crop = nativeRoi
         ? mapNormalizedRoiToImageCrop(nativeRoi, cropperImageSize)
         : mapCaptureFrameToImageCrop(selection, previewSize, cropperImageSize, 0);
-      console.info("[OCR] capture geometry", {
+      if (__DEV__) console.info("[OCR] capture geometry", {
         preview: previewSize,
         selection,
         image: imageSize,
@@ -121,11 +122,11 @@ export default function ScanScreen() {
       setExtracting();
       // OCR receives only this image-manipulator crop. No full-photo fallback is used:
       // the draggable rectangle is the source of truth for the selected passage.
-      const { normalizedText: extracted, rawText } = await extractAndNormalize(cropped.uri);
+      const { normalizedText: extracted, rawText, wasTruncated } = await extractAndNormalize(cropped.uri);
       completeOcrLatency();
-      setExtracted(rawText, extracted);
+      setExtracted(rawText, extracted, wasTruncated);
     } catch (error: unknown) {
-      const message = (error as { message?: string }).message ?? "Text extraction failed.";
+      const message = error instanceof OcrError ? error.message : "Capture failed. Retake the photo and try again.";
       setOcrError(message);
     } finally {
       captureInFlight.current = false;
@@ -152,6 +153,11 @@ export default function ScanScreen() {
         <Text style={styles.eyebrow}>Ready to analyze</Text>
         <Text style={styles.heading}>Review your passage</Text>
         <ScrollView style={styles.textScroll} contentContainerStyle={styles.textScrollContent} showsVerticalScrollIndicator={false}>
+          {wasTruncated && (
+            <Text style={styles.truncationNotice}>
+              This passage exceeded {MAX_CHARS.toLocaleString("en-US")} characters. Only the text below will be analyzed. Retake to select a shorter passage.
+            </Text>
+          )}
           <Text style={styles.extractedText}>{normalizedText}</Text>
         </ScrollView>
         <Text style={styles.inputLabel}>Book title</Text>
@@ -207,5 +213,6 @@ const styles = StyleSheet.create({
   shutter: { width: 76, height: 76, borderRadius: 38, padding: 6, backgroundColor: "rgba(234,227,218,0.52)", borderWidth: 1, borderColor: colors.paper }, shutterDisabled: { opacity: 0.55 }, shutterInner: { flex: 1, borderRadius: 32, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   previewButton: { marginTop: 10, padding: 6 }, previewText: { color: colors.paper, fontWeight: "700", fontSize: 12 }, permissionOverlay: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(35,29,26,0.86)", alignItems: "center", justifyContent: "center", gap: 12 }, permissionText: { color: colors.paper, fontWeight: "700" },
   paperScreen: { padding: 22 }, stateScreen: { padding: 24, justifyContent: "center" }, stateCard: { alignItems: "center", backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.line, borderRadius: radii.large, padding: 28 }, eyebrow: { color: colors.brown, fontSize: 12, textTransform: "uppercase", letterSpacing: 1.2, fontWeight: "800", marginTop: 18 }, heading: { color: colors.ink, fontSize: 25, fontWeight: "800", textAlign: "center", marginTop: 7 }, detail: { color: colors.inkSoft, fontSize: 15, textAlign: "center", lineHeight: 22, marginTop: 10, marginBottom: 16 }, previewLabel: { color: colors.brown, fontSize: 11, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.8, alignSelf: "flex-start", marginBottom: 8 }, cropPreview: { width: "100%", height: 170, marginBottom: 18, backgroundColor: "#EDE5D9", borderRadius: radii.small },
+  truncationNotice: { color: colors.brownDeep, fontWeight: "600", fontSize: 14, lineHeight: 20, marginBottom: 12 },
   textScroll: { flex: 1, minHeight: 180, marginTop: 18, marginBottom: 16, borderRadius: radii.medium, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.line }, textScrollContent: { padding: 16 }, extractedText: { color: colors.ink, fontFamily: "Georgia", fontSize: 17, lineHeight: 27 }, inputLabel: { color: colors.brown, fontSize: 11, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase", marginBottom: 7 }, input: { backgroundColor: colors.glassStrong, color: colors.ink, borderWidth: 1, borderColor: colors.line, borderRadius: radii.small, paddingHorizontal: 13, paddingVertical: 11, marginBottom: 12, fontSize: 16 }, actions: { flexDirection: "row", gap: 10, marginTop: 4 }, primaryButton: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", backgroundColor: colors.brownDeep, borderRadius: radii.medium, paddingHorizontal: 18 }, primaryText: { color: colors.paper, fontSize: 15, fontWeight: "800" }, secondaryButton: { minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: radii.medium, borderWidth: 1, borderColor: colors.brown, paddingHorizontal: 18 }, secondaryText: { color: colors.brownDeep, fontSize: 15, fontWeight: "800" },
 });

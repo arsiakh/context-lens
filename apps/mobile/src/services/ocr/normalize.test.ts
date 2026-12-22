@@ -24,6 +24,10 @@ check("rejects output under twenty characters", short.result === "" && short.err
 const exactMinimum = applyGuards("12345678901234567890");
 check("accepts exactly twenty characters", exactMinimum.error === null);
 
+const exact = "X".repeat(MAX_CHARS);
+check("keeps the full passage at the limit", applyGuards(exact).result === exact);
+check("ignores punctuation before the minimum length", applyGuards("Dr. " + exact).result.length === MAX_CHARS);
+
 const sentence = "A".repeat(MAX_CHARS - 12) + ". trailing text beyond the limit";
 const truncatedAtSentence = applyGuards(sentence);
 check(

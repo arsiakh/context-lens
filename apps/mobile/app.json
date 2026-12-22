@@ -6,11 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "scheme": "contextlens",
     "ios": {
       "supportsTablet": true,
@@ -56,6 +51,14 @@
         {
           "deploymentTarget": "16.4",
           "projectName": "ContextLens"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "backgroundColor": "#563925",
+          "imageWidth": 144
         }
       ]
     ]

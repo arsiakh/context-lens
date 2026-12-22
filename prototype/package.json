@@ -12,7 +12,7 @@
     "validate": "npm run typecheck && npm run deps:check"
   },
   "dependencies": {
-    "expo": "~55.0.31",
+    "expo": "~55.0.32",
     "expo-image-picker": "~55.0.24",
     "expo-status-bar": "~55.0.6",
     "expo-text-extractor": "^2.0.0",
