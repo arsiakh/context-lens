@@ -35,6 +35,10 @@ const realWorldRefSchema = z.object({
 // The full schema matching AnalyzeResponse from the Tech Spec Section 4.1.
 // z.enum() restricts model to only the two valid string values — anything else is rejected.
 export const analyzeResponseSchema = z.object({
+  // A bad optional title must never trigger another model call.
+  passageTitle: z.string().trim().min(1).max(120).regex(/^[^\r\n]+$/)
+    .refine(title => !/^(null|untitled|passage analysis)$/i.test(title))
+    .optional().catch(undefined),
   normalizedText: z.string().min(20),
   bookInference: z.object({
     title: z.string().nullable(), // nullable() allows string OR null

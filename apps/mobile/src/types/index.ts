@@ -38,6 +38,7 @@ export interface RealWorldRef {
 export type ModelName = "gpt-4o-mini" | "gpt-4o";
 
 export interface AnalyzeResponse {
+  passageTitle?: string;
   normalizedText: string;
   bookInference: {
     title: string | null;

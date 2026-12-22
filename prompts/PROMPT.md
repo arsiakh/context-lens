@@ -93,10 +93,13 @@ Always return meta exactly as:
 The backend will replace latencyMs with the real value. Do not calculate it.
 
 ───────────────────────────────────────────────
+Give passageTitle a specific, memorable title of 3–7 words in the language of the passage. Describe only the central image, idea or event in this excerpt. Avoid spoilers, outside knowledge, invented details, generic labels and repeating the book title. Use null for unusable or non-book text.
+
 OUTPUT FORMAT — STRICT JSON, NOTHING ELSE
 ───────────────────────────────────────────────
 
 {
+  "passageTitle": "<brief passage title or null>",
   "normalizedText": "<echo the input passage back exactly as given>",
   "bookInference": {
     "title": "<inferred book title only, no author, or null>",

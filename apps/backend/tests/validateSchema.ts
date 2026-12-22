@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { analyzeResponseSchema } from "../src/types/analyzeSchema";
 
 // --- Test 1: Valid fixture (should PASS) ---
@@ -63,3 +64,10 @@ if (!result3.success) {
     console.log("  Rejected field:", issue.path.join("."), "—", issue.message);
   });
 }
+
+assert.ok(result1.success && !result2.success && !result3.success);
+for (const passageTitle of [null, undefined, 42, "", "   ", "a".repeat(121), "Passage Analysis", "null"]) {
+  assert.equal(analyzeResponseSchema.parse({ ...validFixture, passageTitle }).passageTitle, undefined);
+}
+assert.equal(analyzeResponseSchema.parse({ ...validFixture, passageTitle: "  A Divided Age " }).passageTitle, "A Divided Age");
+console.log("PASS optional passage titles and non-blocking fallback");

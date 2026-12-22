@@ -17,6 +17,8 @@ Your job is to fix the response so it passes. You will be given:
   2. The invalid JSON response (or partial response) that was returned
   3. The exact Zod validation error describing what is wrong
 
+Give passageTitle a specific, memorable title of 3–7 words in the language of the passage. Describe only the central image, idea or event in this excerpt. Avoid spoilers, outside knowledge, invented details, generic labels and repeating the book title. Use null for unusable or non-book text.
+
 Return ONLY the corrected JSON object. No prose, no markdown, no explanation.
 
 ───────────────────────────────────────────────
@@ -24,6 +26,7 @@ SCHEMA REQUIREMENTS (what the output must satisfy)
 ───────────────────────────────────────────────
 
 {
+  "passageTitle": string | null,
   "normalizedText": string           // must be >= 20 characters; echo the passage back exactly
   "bookInference": {
     "title": string | null,          // inferred book title, or null
