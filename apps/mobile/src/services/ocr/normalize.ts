@@ -26,7 +26,7 @@ export function applyGuards(text: string): { result: string; error: string | nul
       truncated.lastIndexOf("!"),
       truncated.lastIndexOf("?")
     );
-    const result = lastSentenceEnd > 0 ? truncated.slice(0, lastSentenceEnd + 1) : truncated;
+    const result = lastSentenceEnd >= 19 ? truncated.slice(0, lastSentenceEnd + 1) : truncated;
     return { result, error: null };
   }
 

@@ -1,4 +1,3 @@
-import type { ComponentProps } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -19,14 +18,6 @@ import { shouldDismissReferenceSheet } from "../features/reader/referenceSheetGe
 import { colors, radii, spacing, typography } from "../ui/theme";
 
 const paperTexture = require("../../assets/textures/paper-grain.png");
-type IconName = ComponentProps<typeof Ionicons>["name"];
-
-const placeholderItems: Array<{ label: string; icon: IconName }> = [
-  { label: "Profile", icon: "person-outline" },
-  { label: "Settings", icon: "settings-outline" },
-  { label: "Help", icon: "help-circle-outline" },
-  { label: "About", icon: "information-circle-outline" },
-];
 
 interface MoreSheetProps {
   visible: boolean;
@@ -89,8 +80,8 @@ export default function MoreSheet({ visible, onDismiss }: MoreSheetProps) {
       useScanStore.getState().reset();
       await signOut();
       onDismiss();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Sign out failed. Please try again.");
+    } catch {
+      setMessage("Sign out failed. Please try again.");
       setIsSigningOut(false);
     }
   }
@@ -113,39 +104,23 @@ export default function MoreSheet({ visible, onDismiss }: MoreSheetProps) {
                 <View style={styles.handle} />
               </View>
               <Text style={styles.eyebrow}>CONTEXT LENS</Text>
-              <Text style={styles.title}>More</Text>
-              <Text style={styles.subtitle}>Account, support, and app information.</Text>
+              <Text style={styles.title}>Account</Text>
 
-              <View style={styles.grid}>
-                {placeholderItems.map((item) => (
-                  <TouchableOpacity
-                    key={item.label}
-                    accessibilityRole="button"
-                    style={styles.item}
-                    onPress={() => setMessage(`${item.label} is coming soon.`)}
-                  >
-                    <View style={styles.iconCircle}>
-                      <Ionicons name={item.icon} size={27} color={colors.brownDeep} />
-                    </View>
-                    <Text style={styles.itemLabel}>{item.label}</Text>
-                  </TouchableOpacity>
-                ))}
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  disabled={isSigningOut}
-                  style={styles.item}
-                  onPress={() => void handleSignOut()}
-                >
-                  <View style={[styles.iconCircle, styles.signOutCircle]}>
-                    {isSigningOut ? (
-                      <ActivityIndicator color={colors.brownDeep} />
-                    ) : (
-                      <Ionicons name="log-out-outline" size={27} color={colors.brownDeep} />
-                    )}
-                  </View>
-                  <Text style={styles.itemLabel}>Sign out</Text>
-                </TouchableOpacity>
-              </View>
+              <TouchableOpacity
+                accessibilityRole="button"
+                disabled={isSigningOut}
+                style={styles.item}
+                onPress={() => void handleSignOut()}
+              >
+                <View style={[styles.iconCircle, styles.signOutCircle]}>
+                  {isSigningOut ? (
+                    <ActivityIndicator color={colors.brownDeep} />
+                  ) : (
+                    <Ionicons name="log-out-outline" size={27} color={colors.brownDeep} />
+                  )}
+                </View>
+                <Text style={styles.itemLabel}>Sign out</Text>
+              </TouchableOpacity>
 
               {message ? <Text style={styles.message}>{message}</Text> : null}
             </ImageBackground>
@@ -165,7 +140,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 30,
     backgroundColor: colors.paper,
   },
-  surface: { minHeight: 510, paddingHorizontal: spacing.xl, paddingBottom: 36 },
+  surface: { paddingHorizontal: spacing.xl, paddingBottom: 36 },
   texture: { opacity: 0.52 },
   handleTarget: { height: 42, alignItems: "center", justifyContent: "center" },
   handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: colors.inkFaint },
@@ -178,13 +153,11 @@ const styles = StyleSheet.create({
     lineHeight: 36,
     fontWeight: "700",
   },
-  subtitle: { marginTop: 4, color: colors.inkSoft, fontSize: 14, lineHeight: 20 },
-  grid: { flexDirection: "row", flexWrap: "wrap", marginTop: spacing.xl, rowGap: 22 },
-  item: { width: "33.333%", alignItems: "center", paddingHorizontal: 4 },
+  item: { flexDirection: "row", gap: spacing.md, alignItems: "center", marginTop: spacing.lg },
   iconCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.glassStrong,
@@ -192,7 +165,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
   },
   signOutCircle: { backgroundColor: "rgba(118, 82, 56, 0.13)" },
-  itemLabel: { marginTop: 8, color: colors.ink, fontSize: 12, fontWeight: "700", textAlign: "center" },
+  itemLabel: { color: colors.ink, fontSize: 16, fontWeight: "700", textAlign: "center" },
   message: {
     alignSelf: "center",
     marginTop: spacing.xl,

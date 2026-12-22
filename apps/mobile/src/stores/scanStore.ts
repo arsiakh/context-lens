@@ -21,6 +21,7 @@ interface ScanState {
   imageUri: string | null;       // local file URI of the captured photo
   rawText: string | null;        // raw OCR output before normalization
   normalizedText: string | null; // cleaned text passed to the API
+  wasTruncated: boolean;
   ocrError: string | null;       // human-readable error shown in the UI
 
   // Analysis (LLM) state
@@ -35,7 +36,7 @@ interface ScanState {
   // Actions
   setCaptured: (uri: string) => void;
   setExtracting: () => void;
-  setExtracted: (raw: string, normalized: string) => void;
+  setExtracted: (raw: string, normalized: string, wasTruncated: boolean) => void;
   setOcrError: (message: string) => void;
   setBookTitleHint: (title: string) => void;
   setAuthorHint: (author: string) => void;
@@ -51,6 +52,7 @@ export const useScanStore = create<ScanState>((set, get) => ({
   imageUri: null,
   rawText: null,
   normalizedText: null,
+  wasTruncated: false,
   ocrError: null,
 
   analyzeStatus: "idle",
@@ -66,13 +68,14 @@ export const useScanStore = create<ScanState>((set, get) => ({
     imageUri: uri,
     rawText: null,
     normalizedText: null,
+    wasTruncated: false,
     ocrError: null,
     bookTitleHint: "",
     authorHint: "",
   }),
   setExtracting: () => set({ status: "extracting" }),
-  setExtracted: (raw, normalized) =>
-    set({ status: "extracted", rawText: raw, normalizedText: normalized }),
+  setExtracted: (raw, normalized, wasTruncated) =>
+    set({ status: "extracted", rawText: raw, normalizedText: normalized, wasTruncated }),
   setOcrError: (message) => set({ status: "error", ocrError: message }),
   setBookTitleHint: (title) => set({ bookTitleHint: title }),
   setAuthorHint: (author) => set({ authorHint: author }),
@@ -89,6 +92,7 @@ export const useScanStore = create<ScanState>((set, get) => ({
       status: "extracted",
       rawText: response.normalizedText,
       normalizedText: response.normalizedText,
+      wasTruncated: false,
       ocrError: null,
       analyzeStatus: "done",
       analyzeResponse: response,
@@ -138,6 +142,7 @@ export const useScanStore = create<ScanState>((set, get) => ({
       status: "idle",
       imageUri: null,
       rawText: null,
+      wasTruncated: false,
       ocrError: null,
     }),
 
@@ -147,6 +152,7 @@ export const useScanStore = create<ScanState>((set, get) => ({
       imageUri: null,
       rawText: null,
       normalizedText: null,
+      wasTruncated: false,
       ocrError: null,
       analyzeStatus: "idle",
       analyzeResponse: null,

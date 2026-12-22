@@ -31,7 +31,7 @@ export async function submitAnnotationFeedback(input: SubmitAnnotationFeedbackIn
   });
 
   if (error) {
-    console.warn("[Feedback] insert failed", {
+    if (__DEV__) console.warn("[Feedback] insert failed", {
       code: error.code,
       message: error.message,
       details: error.details,

@@ -8,6 +8,7 @@ export type { OcrErrorKind } from "./errors";
 export interface OcrResult {
   normalizedText: string;
   rawText: string;
+  wasTruncated: boolean;
 }
 
 // Extracts text from a local image URI, normalizes it, and applies length guards.
@@ -36,16 +37,16 @@ export async function extractAndNormalize(imageUri: string): Promise<OcrResult> 
       throw new OcrError("no_text", error);
     }
 
-    console.info("[OCR] success", {
+    if (__DEV__) console.info("[OCR] success", {
       durationMs: Date.now() - startedAt,
       characterCount: result.length,
     });
-    return { normalizedText: result, rawText: raw };
+    return { normalizedText: result, rawText: raw, wasTruncated: result.length < normalized.length };
   } catch (error) {
     const ocrError = error instanceof OcrError
       ? error
       : new OcrError("extraction_failed", "Text extraction failed. Retake the photo and try again.");
-    console.warn("[OCR] failure", {
+    if (__DEV__) console.warn("[OCR] failure", {
       durationMs: Date.now() - startedAt,
       kind: ocrError.kind,
     });

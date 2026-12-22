@@ -16,6 +16,18 @@ import {
 } from "../../services/supabase/authService";
 import { colors } from "../../ui/theme";
 
+function authMessage(error: unknown, fallback: string): string {
+  const code = error && typeof error === "object" && "code" in error ? error.code : null;
+  switch (code) {
+    case "invalid_credentials": return "Check your email and password and try again.";
+    case "email_not_confirmed": return "Confirm your email before signing in.";
+    case "over_request_rate_limit":
+    case "over_email_send_rate_limit": return "Too many attempts. Please wait a few minutes and try again.";
+    case "weak_password": return "Choose a stronger password and try again.";
+    default: return fallback;
+  }
+}
+
 type Mode = "password" | "magic";
 type PasswordView = "signIn" | "signUp";
 
@@ -66,7 +78,7 @@ export default function SignInScreen() {
       }
       // On success, authStore.session becomes non-null → RootNavigator switches stacks.
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+      setError(authMessage(e, passwordView === "signUp" ? "Couldn’t create your account. Please try again." : "Couldn’t sign in. Please try again."));
     } finally {
       setIsLoading(false);
     }
@@ -83,7 +95,7 @@ export default function SignInScreen() {
       await sendMagicLink(email);
       setMagicSent(true);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+      setError(authMessage(e, "Couldn’t send the link. Please try again."));
     } finally {
       setIsLoading(false);
     }

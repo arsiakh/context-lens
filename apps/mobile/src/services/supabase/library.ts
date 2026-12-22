@@ -26,7 +26,7 @@ export async function fetchBooks(userId: string): Promise<Book[]> {
     .eq("user_id", userId);
 
   if (error) {
-    console.warn("[Library] fetch books failed", {
+    if (__DEV__) console.warn("[Library] fetch books failed", {
       code: error.code,
       message: error.message,
       details: error.details,
@@ -48,7 +48,7 @@ export async function fetchNotesForBook(userId: string, bookId: string): Promise
     .order("created_at", { ascending: true });
 
   if (error) {
-    console.warn("[Library] fetch notes failed", {
+    if (__DEV__) console.warn("[Library] fetch notes failed", {
       code: error.code,
       message: error.message,
       details: error.details,

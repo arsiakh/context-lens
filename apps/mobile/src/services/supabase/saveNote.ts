@@ -18,13 +18,13 @@ const supabaseSaveGateway: SaveGateway = {
 
     const { data, error } = await supabase.rpc("upsert_book", { p_title: title });
     if (error) {
-      console.warn("[Save] book upsert failed", {
+      if (__DEV__) console.warn("[Save] book upsert failed", {
         code: error.code,
         message: error.message,
         details: error.details,
         hint: error.hint,
       });
-      throw new SaveError("book", error.message || "The book could not be saved. Please try again.");
+      throw new SaveError("book", "The book could not be saved. Please try again.");
     }
     if (typeof data !== "string" || !data) {
       throw new SaveError("book", "The book could not be saved. Please try again.");
@@ -46,13 +46,13 @@ const supabaseSaveGateway: SaveGateway = {
       .single();
 
     if (error) {
-      console.warn("[Save] note insert failed", {
+      if (__DEV__) console.warn("[Save] note insert failed", {
         code: error.code,
         message: error.message,
         details: error.details,
         hint: error.hint,
       });
-      throw new SaveError("note", error.message || "The passage could not be saved. Please try again.");
+      throw new SaveError("note", "The passage could not be saved. Please try again.");
     }
     if (!data?.id || typeof data.id !== "string") {
       throw new SaveError("note", "The passage could not be saved. Please try again.");

@@ -14,8 +14,8 @@ Context Lens photographs a book passage, extracts its text on-device, and adds v
 
 - Node.js 22
 - npm
-- Xcode 26 or newer for the current App Store toolchain
-- iOS 15.1 or newer on the target device
+- Xcode 27 and CocoaPods for local iOS builds
+- iOS 16.4 or newer on the target device
 - An iPhone with Developer Mode enabled for a local personal build
 - Supabase, OpenAI, Upstash, and Vercel projects
 
@@ -44,7 +44,7 @@ npm ci
 npm run validate
 ```
 
-`npm run validate` type-checks and runs the complete automated suite. Mobile validation also checks that native packages match Expo SDK 55.
+`npm run validate` type-checks and runs the complete automated suite. Mobile validation also checks that native packages match Expo SDK 57. The reference prototype remains on SDK 55. Run `npx expo-doctor` in both Expo projects after dependency changes.
 
 ## Database
 
@@ -54,16 +54,26 @@ Before relying on an older manually configured project, compare its schema and p
 
 ## Run on a personal iPhone
 
-1. Open Xcode once and sign in with the Apple Account used by the phone.
-2. Review and accept the installed Xcode license yourself when Xcode requests it. CocoaPods cannot run until the license is accepted.
-3. Connect and trust the iPhone and enable Developer Mode.
-4. From `apps/mobile`, run `npm run ios -- --device` and select the phone.
-5. If prompted on the phone, trust the developer certificate in Settings.
-6. Complete the release smoke test in `docs/MVP_USER_VALIDATION_CHECKLIST.md`.
+Use a Release build for daily reading. It embeds JavaScript and can start with the Mac off. Online analysis and the library still need internet access.
 
-Free Personal Team provisioning is temporary. Rebuild and reinstall when the profile expires. The Mac does not need to remain running after the native app has been installed; only a development build that is actively loading JavaScript from Metro needs the development server.
+1. Sign in to Xcode with your free Apple Account, accept the license and install the iOS components. Enable Developer Mode on the iPhone, unlock it and trust the Mac.
+2. Set `EXPO_PUBLIC_API_URL` to the deployed HTTPS backend origin, without a trailing slash. Confirm its `/api/health` returns 200. Use the same Supabase project and account as your existing library.
+3. From the repository root, run the following for the first install or after native configuration or dependency changes. Expo can recreate the generated iOS project. Preserve any manual native changes before regenerating.
 
-The iOS configuration compiles React Native from source and normalizes CocoaPods deployment targets to iOS 15.1. These settings are intentional compatibility measures for Xcode 27; the first native build takes longer than subsequent builds.
+```sh
+cd apps/mobile
+npm ci
+npx expo prebuild --platform ios --no-install
+(cd ios && pod install)
+npm run ios:personal
+```
+
+4. Select the physical phone and Personal Team. If signing needs attention, open `ios/ContextLens.xcworkspace` in Xcode, select the ContextLens target, enable automatic signing and choose the same team. Keep the bundle ID `com.arsiakh.contextlens`. If iOS reports an untrusted developer, verify your own account under Settings → General → VPN & Device Management → Developer App before trusting it. Keep the phone online for verification.
+5. Disconnect the cable, stop Metro and relaunch the app. Follow the [personal release checks](docs/PERSONAL_USE_READINESS.md).
+
+[Free team provisioning expires after seven days](https://developer.apple.com/help/account/basics/about-your-developer-account). To renew, reconnect and unlock the phone, then rerun `npm run ios:personal` from `apps/mobile`. Install over the existing app. You do not need to delete it. Use the same command after JavaScript or public environment changes to refresh the embedded bundle.
+
+The mobile target uses Expo SDK 57, UIKit scenes and iOS 16.4. React Native compiles from source for Xcode 27 compatibility, so the first build takes longer.
 
 ## Deployment notes
 
@@ -75,4 +85,4 @@ The iOS configuration compiles React Native from source and normalizes CocoaPods
 
 ## Known dependency audit limitations
 
-Expo SDK 55 currently brings transitive advisories through its build tooling. Do not use `npm audit fix --force`; npm proposes an incompatible downgrade to Expo 46. Recheck advisories whenever Expo SDK 55 receives a patch and resolve them through supported Expo/React Native upgrades.
+Run `npm audit` separately in each project. Review the affected packages and rerun validation after compatible updates. Avoid forced fixes that downgrade Expo or Vercel tooling. See the [personal baseline](docs/PERSONAL_USE_READINESS.md) for outstanding findings.
