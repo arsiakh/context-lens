@@ -58,7 +58,7 @@ Use a Release build for daily reading. It embeds JavaScript and can start with t
 
 1. Sign in to Xcode with your free Apple Account, accept the license and install the iOS components. Enable Developer Mode on the iPhone, unlock it and trust the Mac.
 2. Set `EXPO_PUBLIC_API_URL` to the deployed HTTPS backend origin, without a trailing slash. Confirm its `/api/health` returns 200. Use the same Supabase project and account as your existing library.
-3. From the repository root, run the following for the first install or after native configuration or dependency changes. Expo updates the generated iOS project. Preserve any manual native changes before regenerating.
+3. From the repository root, run the following for the first install or after native configuration or dependency changes. Expo can recreate the generated iOS project. Preserve any manual native changes before regenerating.
 
 ```sh
 cd apps/mobile
@@ -68,7 +68,7 @@ npx expo prebuild --platform ios --no-install
 npm run ios:personal
 ```
 
-4. Select the physical phone and Personal Team. If signing needs attention, open `ios/ContextLens.xcworkspace` in Xcode, select the ContextLens target, enable automatic signing and choose the same team. Keep the bundle ID `com.arsiakh.contextlens`. Trust the developer certificate on the phone if prompted.
+4. Select the physical phone and Personal Team. If signing needs attention, open `ios/ContextLens.xcworkspace` in Xcode, select the ContextLens target, enable automatic signing and choose the same team. Keep the bundle ID `com.arsiakh.contextlens`. If iOS reports an untrusted developer, verify your own account under Settings → General → VPN & Device Management → Developer App before trusting it. Keep the phone online for verification.
 5. Disconnect the cable, stop Metro and relaunch the app. Follow the [personal release checks](docs/PERSONAL_USE_READINESS.md).
 
 [Free team provisioning expires after seven days](https://developer.apple.com/help/account/basics/about-your-developer-account). To renew, reconnect and unlock the phone, then rerun `npm run ios:personal` from `apps/mobile`. Install over the existing app. You do not need to delete it. Use the same command after JavaScript or public environment changes to refresh the embedded bundle.

@@ -9,6 +9,9 @@ Follow the [Release install and renewal instructions](../README.md#run-on-a-pers
 ## Checks completed
 
 - Backend, mobile and prototype validation passed. Expo Doctor passed 21 checks for mobile and 20 for the prototype.
+- A signed iOS 27 simulator Release launched to Sign In using its embedded JavaScript. Disabling signing caused a SecureStore Keychain error, so keep normal simulator signing enabled.
+- The signed Release compiled and installed over the existing iPhone 13 app on iOS 27.2.1. The device was included in the profile and its team and app identifiers matched. Installation alone does not verify launch or session persistence.
+- A fresh Expo prebuild reproduced the quoted React Native bundle command. This allows Release builds to run in checkout paths containing spaces.
 - The network regression test simulates a failed analysis, clears the camera state, retries and checks the submitted text, title and author against the original request.
 - The configured Vercel deployment returned 200 for health and 401 for an unauthenticated analysis request. These probes do not exercise a paid model request.
 - All three migrations applied in order to an isolated PostgreSQL instance with simulated Supabase roles. Anonymous library access was denied. Two users could not read one another’s rows, change the other user’s book or delete the other user’s note. The composite foreign key rejected a note linked to another owner’s book.

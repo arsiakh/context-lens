@@ -60,7 +60,8 @@
           "backgroundColor": "#563925",
           "imageWidth": 144
         }
-      ]
+      ],
+      "./plugins/with-quoted-bundle-script"
     ]
   }
 }
