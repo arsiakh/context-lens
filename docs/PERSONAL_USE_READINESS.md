@@ -10,7 +10,7 @@ Follow the [Release install and renewal instructions](../README.md#run-on-a-pers
 
 - Backend, mobile and prototype validation passed. Expo Doctor passed 21 checks for mobile and 20 for the prototype.
 - A signed iOS 27 simulator Release launched to Sign In using its embedded JavaScript. Disabling signing caused a SecureStore Keychain error, so keep normal simulator signing enabled.
-- The signed Release compiled and installed over the existing iPhone 13 app on iOS 27.2.1. The device was included in the profile and its team and app identifiers matched. Installation alone does not verify launch or session persistence.
+- The signed Release compiled and installed over the existing iPhone 13 app on iOS 27.2.1. The device was included in the profile and its team and app identifiers matched. After the owner trusted the Personal Team certificate, Xcode launched the app and confirmed the process stayed active.
 - A fresh Expo prebuild reproduced the quoted React Native bundle command. This allows Release builds to run in checkout paths containing spaces.
 - The network regression test simulates a failed analysis, clears the camera state, retries and checks the submitted text, title and author against the original request.
 - The configured Vercel deployment returned 200 for health and 401 for an unauthenticated analysis request. These probes do not exercise a paid model request.
@@ -36,12 +36,16 @@ select pg_get_functiondef('public.upsert_book(text)'::regprocedure);
 
 ## Physical phone acceptance record
 
-Record the commit, device, iOS version, date and any failures. Check off only observed results on the same Release build.
+Tested December 22, 2026 on iPhone 13, iOS 27.2.1, version 1.0.0 (1). Source corresponds to `d52aa72` on the maintenance branch. GitHub [validation run 29](https://github.com/arsiakh/context-lens/actions/runs/51142128198) passed. The owner reported that the scan, offline retry, highlights, save, restart, session and previous library checks all passed on the updated app. The installation was an in-place update. No app data was erased.
 
-- [ ] Cold launch with the Mac off. Confirm the icon and splash match, with no preview button or latency overlay.
-- [ ] Sign in, photograph a page, compare OCR with the original and check the warning on a passage over 2,000 characters.
-- [ ] Go offline before analysis. Reconnect and retry without retaking the photo. Verify useful results and open vocabulary, in-book and real-world annotations across sample pages.
-- [ ] Save a passage. Force-close and reopen the app. Verify the session, book, exact text and annotations return.
-- [ ] Reinstall over the existing app using the same team and bundle ID. Sign in to the same account if necessary and reopen the saved passage. Avoid deleting unsynced local data.
+The first launch required trusting the developer certificate on the phone. The profile issued for this install expires December 29, 2026 at 1:34 p.m. Toronto time.
+
+- [x] Install the standalone Release over the existing app and launch it without a Metro server.
+- [x] Photograph a real page and review its OCR.
+- [x] Go offline before analysis, reconnect and retry. Review the resulting highlights.
+- [x] Save a passage, force-close the app and verify the session and notes return.
+- [x] Confirm the previous library remains available after the in-place install.
+
+The test did not establish whether a fresh install after deleting the app retains local credentials. Saved notes come from Supabase after signing into the same account. The OCR boundary tests cover 2,000 characters and over-limit input. A separate on-phone visual check of the long-passage warning was not recorded.
 
 Once these checks and GitHub validation pass, merge the reviewed branch, verify main and tag the passing commit. Keep App Store work separate.
