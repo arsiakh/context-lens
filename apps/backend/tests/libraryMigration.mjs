@@ -35,7 +35,10 @@ try {
     "update notes set created_at = case passage_text when 'One' then '2025-01-01'::date else '2025-02-01'::date end",
   );
   await db.exec("reset role");
+  // Mirror pre-migration installations that had only a single-column book reference.
+  await db.exec("alter table notes drop constraint notes_book_owner_fk; alter table notes add foreign key(book_id) references books(id) on delete cascade");
   await migrate(upgrade);
+  assert.equal((await sql("select count(*)::int n from pg_constraint where conrelid='notes'::regclass and conname='notes_book_owner_fk'"))[0].n, 1);
   await migrate("20261222020000_analysis_limit.sql");
   await db.exec("set role anon");
   await assert.rejects(sql("select * from library_books"), { code: "42501" });

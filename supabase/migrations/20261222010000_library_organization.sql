@@ -1,5 +1,18 @@
 -- Additive upgrade. Existing clients can still use upsert_book(text) and insert notes.
 begin;
+-- Some older, manually provisioned databases only check book_id. Enforce
+-- ownership as well, just as the core migration does for new installations.
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conrelid = 'public.notes'::regclass
+                 and conname = 'notes_book_owner_fk') then
+    create unique index if not exists books_id_user_idx on public.books(id,user_id);
+    alter table public.notes add constraint notes_book_owner_fk
+      foreign key (book_id,user_id) references public.books(id,user_id) on delete cascade;
+  end if;
+end;
+$$;
+
 alter table public.books
   add column author text,
   add column is_pinned boolean not null default false,
