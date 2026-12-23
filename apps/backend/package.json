@@ -7,7 +7,7 @@
     "deploy": "vercel --prod",
     "typecheck": "tsc --noEmit",
     "test": "ts-node tests/validateSchema.ts && ts-node tests/validateRanges.test.ts && ts-node tests/validateAnalyzeInput.test.ts",
-    "validate": "npm run typecheck && npm test && npm run test:library-db",
+    "validate": "npm run typecheck && npm test && npm run test:library-db && node -r ts-node/register tests/analyzeFlow.cjs",
     "test:library-db": "node tests/libraryMigration.mjs"
   },
   "devDependencies": {
