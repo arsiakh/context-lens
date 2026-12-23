@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { VercelRequest } from "@vercel/node";
 
 // Verifies the Supabase JWT sent by the mobile app in the Authorization header.
@@ -15,6 +15,7 @@ export class AuthError extends Error {}
 
 export interface AuthedUser {
   id: string;
+  client: SupabaseClient;
   email: string | null;
 }
 
@@ -32,11 +33,14 @@ export async function requireUser(req: VercelRequest): Promise<AuthedUser> {
     throw new AuthError("Missing Authorization bearer token.");
   }
 
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    global: { headers: { Authorization: "Bearer " + token } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data.user) {
     throw new AuthError("Invalid or expired session token.");
   }
 
-  return { id: data.user.id, email: data.user.email ?? null };
+  return { id: data.user.id, client: supabase, email: data.user.email ?? null };
 }

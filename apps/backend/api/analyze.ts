@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { requireUser, AuthError } from "../src/auth";
 import { runAnalysis, ModelFailureError } from "../src/runAnalysis";
-import { limitAnalyzeRequest, RateLimitConfigError } from "../src/rateLimit";
+import { limitAnalyzeRequest } from "../src/rateLimit";
 import { validateAnalyzeInput } from "../src/validateAnalyzeInput";
 
 // POST /api/analyze
@@ -17,10 +17,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   // 1. Authentication — reject before doing any work (never process an anonymous request).
-  let userId: string;
+  let user;
   try {
-    const user = await requireUser(req);
-    userId = user.id;
+    user = await requireUser(req);
   } catch (e) {
     if (e instanceof AuthError) {
       return res.status(401).json({ error: e.message, code: "UNAUTHORIZED" });
@@ -37,7 +36,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // 3. Rate limiting — protect the OpenAI budget before any model call.
   try {
-    const rateLimit = await limitAnalyzeRequest(userId);
+    const rateLimit = await limitAnalyzeRequest(user.client);
     if (!rateLimit.success) {
       return res.status(429).json({
         error: "Rate limit exceeded. Please try again later.",
@@ -46,10 +45,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
   } catch (e) {
-    if (e instanceof RateLimitConfigError) {
-      console.error("[analyze] rate limit misconfiguration:", e.message);
-      return res.status(500).json({ error: "Server rate limit configuration error.", code: "SERVER_ERROR" });
-    }
     console.error("[analyze] rate limit check failed:", e);
     return res.status(500).json({ error: "Analysis failed. Please try again.", code: "SERVER_ERROR" });
   }
@@ -60,7 +55,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     console.log(
       JSON.stringify({
         event: "analyze_success",
-        userId,
+        userId: user.id,
         model: response.meta.model,
         latencyMs: response.meta.latencyMs,
         fallbackUsed: response.meta.fallbackUsed,
@@ -75,10 +70,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json(response);
   } catch (e) {
     if (e instanceof ModelFailureError) {
-      console.error(JSON.stringify({ event: "analyze_model_failure", userId, reason: e.message }));
+      console.error(JSON.stringify({ event: "analyze_model_failure", userId: user.id, reason: e.message }));
       return res.status(500).json({ error: "Analysis failed. Please try again.", code: "MODEL_FAILURE" });
     }
-    console.error(JSON.stringify({ event: "analyze_error", userId, reason: String(e) }));
+    console.error(JSON.stringify({ event: "analyze_error", userId: user.id, reason: String(e) }));
     return res.status(500).json({ error: "Analysis failed. Please try again.", code: "SERVER_ERROR" });
   }
 }
