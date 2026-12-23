@@ -5,10 +5,11 @@ import { colors, spacing, typography } from "../theme";
 interface ScreenHeaderProps {
   title: string;
   subtitle?: string;
+  action?: React.ReactNode;
   onBack?: () => void;
 }
 
-export default function ScreenHeader({ title, subtitle, onBack }: ScreenHeaderProps) {
+export default function ScreenHeader({ title, subtitle, onBack, action }: ScreenHeaderProps) {
   return (
     <View style={styles.header}>
       {onBack ? (
@@ -24,34 +25,44 @@ export default function ScreenHeader({ title, subtitle, onBack }: ScreenHeaderPr
         <View style={styles.backSpacer} />
       )}
       <View style={styles.heading}>
-        <Text style={styles.title} numberOfLines={1}>{title}</Text>
-        {subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
+        <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text style={styles.subtitle} numberOfLines={1}>
+            {subtitle}
+          </Text>
+        ) : null}
       </View>
-      <View style={styles.backSpacer} />
+      {action ?? <View style={styles.backSpacer} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
-    minHeight: 58,
+    minHeight: 62,
+    paddingVertical: 6,
+    backgroundColor: colors.paper,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: spacing.lg,
     gap: spacing.sm,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.glass,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.line,
   },
-  backSpacer: { width: 40 },
-  heading: { flex: 1, alignItems: "center" },
+  backSpacer: { width: 44 },
+  heading: { flex: 1, minWidth: 0, alignItems: "center" },
   title: {
     color: colors.ink,
     fontFamily: typography.reading,

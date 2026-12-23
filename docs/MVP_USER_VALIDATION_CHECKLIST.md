@@ -212,8 +212,14 @@ Run every item for both reference types.
 - [ ] Save failure shows an actionable message and permits retry.
 - [ ] “Go to Library” opens Library.
 - [ ] An empty Library shows its empty state and route back to capture.
-- [ ] Books are listed alphabetically.
-- [ ] Selecting a book shows its notes in chronological order.
+- [ ] Books start in latest-passage order and can be sorted alphabetically.
+- [ ] Selecting a book shows the newest passages first by default.
+- [ ] Scroll each list and reader. The header and controls stay below the status area.
+- [ ] Rename a book and author. Check the updated byline on an existing saved passage.
+- [ ] Rename a new AI-titled passage and an older untitled one without changing their text or highlights.
+- [ ] Pin books and individual passages separately. Drag within both groups and confirm stable passage numbers.
+- [ ] Change sort mode and return to Custom. Check that ordering and pins survive restarting.
+- [ ] Disconnect before a pin or move. Check that the list recovers its previous state on failure.
 - [ ] Note previews correspond to the correct passages.
 - [ ] Reopening a note reproduces the original passage, highlights, and annotation content.
 - [ ] Relaunching the app preserves saved notes.

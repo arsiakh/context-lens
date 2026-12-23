@@ -44,7 +44,7 @@ Sources: [App Review Guidelines 4.8 and 5.1.1(v)](https://developer.apple.com/ap
 
 - [ ] Publish a working privacy-policy URL in App Store Connect and link to the same policy from an easy-to-find in-app screen.
 - [ ] State what is collected and why: account email/identifier, photographed/extracted passage text, optional book metadata, saved annotations, feedback events, and operational diagnostics actually retained.
-- [ ] Name the categories of processors involved, including Supabase, Vercel, Upstash, and OpenAI, and describe retention, security, and deletion behavior.
+- [ ] Name the categories of processors involved, including Supabase, Vercel, and OpenAI, and describe retention, security, and deletion behavior.
 - [ ] Before sending passage text or other personal data to OpenAI, clearly disclose that it is shared with third-party AI and obtain explicit user permission. Preserve the user's choice and provide a way to withdraw it.
 - [ ] Complete App Store privacy-label answers for the app and every third-party SDK; keep them synchronized with actual behavior.
 - [ ] Request camera/photo access only in context, with accurate purpose strings and a usable denial/recovery path.
@@ -63,7 +63,7 @@ Sources: [App Review Guidelines 5.1](https://developer.apple.com/app-store/revie
 - [ ] Do not market generated context as guaranteed fact. Provide clear retry/error states for OCR and model failures.
 - [ ] Use only icons, fonts, textures, screenshots, sample passages, trademarks, and other assets that you own or are licensed to distribute.
 - [ ] Avoid including copyrighted book passages in App Store screenshots or marketing unless permission or a valid exception applies.
-- [ ] Comply with the OpenAI, Supabase, Vercel, Upstash, Expo, and other third-party service terms.
+- [ ] Comply with the OpenAI, Supabase, Vercel, Expo, and other third-party service terms.
 - [ ] Comply with privacy, consumer, copyright, and AI laws in every selected storefront; obtain legal advice where needed.
 
 Sources: [App Review Guidelines 1.6, 2.5.14, and 5.2](https://developer.apple.com/app-store/review/guidelines/)

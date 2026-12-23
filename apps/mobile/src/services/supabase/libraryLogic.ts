@@ -1,51 +1,88 @@
-import type { AnalyzeResponse, Book, Note } from "../../types";
+import type { AnalyzeResponse, Book, Note, SortMode } from "../../types";
 
-export const NOTE_PREVIEW_CHARS = 60;
-
-export interface BookRow {
+interface BaseRow {
   id: string;
   user_id: string;
-  title: string;
   created_at: string;
+  is_pinned?: boolean;
+  sort_position?: number | null;
 }
-
-export interface NoteRow {
-  id: string;
-  user_id: string;
+export interface BookRow extends BaseRow {
+  title: string;
+  author?: string | null;
+  notes_sort_mode?: SortMode;
+  passage_count?: number;
+  latest_passage_at?: string | null;
+}
+export interface NoteRow extends BaseRow {
   book_id: string;
+  title?: string | null;
+  passage_number?: number;
   passage_text: string;
   annotations: AnalyzeResponse;
   schema_version: number;
-  created_at: string;
 }
-
-export function toBook(row: BookRow): Book {
+function common(row: BaseRow) {
   return {
     id: row.id,
     userId: row.user_id,
-    title: row.title,
     createdAt: row.created_at,
+    isPinned: row.is_pinned ?? false,
+    sortPosition: row.sort_position ?? null,
   };
 }
-
-export function toNote(row: NoteRow): Note {
+export function toBook(row: BookRow): Book {
   return {
-    id: row.id,
-    userId: row.user_id,
+    ...common(row),
+    title: row.title,
+    author: row.author ?? null,
+    notesSortMode: row.notes_sort_mode ?? "latest",
+    passageCount: Number(row.passage_count ?? 0),
+    latestPassageAt: row.latest_passage_at ?? null,
+  };
+}
+export function toNote(row: NoteRow, index = 0): Note {
+  return {
+    ...common(row),
     bookId: row.book_id,
+    title: row.title ?? null,
+    passageNumber: row.passage_number ?? index + 1,
     passageText: row.passage_text,
     annotations: row.annotations,
     schemaVersion: row.schema_version,
-    createdAt: row.created_at,
   };
 }
-
-export function sortBooksByTitle<T extends { title: string }>(books: T[]): T[] {
-  return [...books].sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" }));
+export function getNotePreview(text: string, maxChars = 60) {
+  const clean = text.trim().replace(/\s+/g, " ");
+  return clean.length <= maxChars ? clean : clean.slice(0, maxChars).trimEnd() + "…";
 }
-
-export function getNotePreview(passageText: string, maxChars = NOTE_PREVIEW_CHARS): string {
-  const cleaned = passageText.trim().replace(/\s+/g, " ");
-  if (cleaned.length <= maxChars) return cleaned;
-  return `${cleaned.slice(0, maxChars).trimEnd()}…`;
+export type Entry = Book | Note;
+export function label(item: Entry) {
+  return "passageText" in item ? item.title || getNotePreview(item.passageText) : item.title;
+}
+export function activity(item: Entry) {
+  return ("latestPassageAt" in item && item.latestPassageAt) || item.createdAt;
+}
+export function sortEntries<T extends Entry>(rows: T[], mode: SortMode): T[] {
+  return [...rows].sort((a, b) => {
+    if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+    if (mode === "custom") {
+      // Unranked, newly saved items appear above the last manual arrangement.
+      const rank = (a.sortPosition ?? 0) - (b.sortPosition ?? 0);
+      if (rank) return rank;
+      return Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id.localeCompare(a.id);
+    }
+    if (mode === "alphabetical") {
+      const byTitle = label(a).localeCompare(label(b), undefined, { sensitivity: "base" });
+      if (byTitle) return byTitle;
+    }
+    const time = Date.parse(activity(a)) - Date.parse(activity(b));
+    return (mode === "oldest" ? time : -time) || a.id.localeCompare(b.id);
+  });
+}
+export function moveEntry<T extends Entry>(rows: T[], from: number, to: number): T[] {
+  if (!rows[from] || !rows[to] || from === to || rows[from].isPinned !== rows[to].isPinned) return rows;
+  const ordered = rows.slice();
+  ordered.splice(to, 0, ...ordered.splice(from, 1));
+  return ordered.map((row, i) => ({ ...row, sortPosition: i + 1 }));
 }

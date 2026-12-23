@@ -17,7 +17,7 @@ Context Lens photographs a book passage, extracts its text on-device, and adds v
 - Xcode 27 and CocoaPods for local iOS builds
 - iOS 16.4 or newer on the target device
 - An iPhone with Developer Mode enabled for a local personal build
-- Supabase, OpenAI, Upstash, and Vercel projects
+- Supabase, OpenAI and Vercel projects
 
 ## Environment setup
 
@@ -28,7 +28,7 @@ cp apps/backend/.env.example apps/backend/.env
 cp apps/mobile/.env.example apps/mobile/.env
 ```
 
-The mobile app needs its Supabase URL and anonymous key plus either the local or deployed backend URL. The backend needs OpenAI, Supabase, and Upstash credentials.
+The mobile app needs its Supabase URL and anonymous key plus either the local or deployed backend URL. The backend needs OpenAI and Supabase credentials.
 
 Register `contextlens://auth/callback` in Supabase Authentication → URL Configuration → Redirect URLs so magic-link sign-in can return to the app.
 
@@ -51,6 +51,18 @@ npm run validate
 Apply the migrations in `supabase/migrations` to the Supabase project. A fresh project receives the `books`, `notes`, and `annotation_feedback` tables, the `upsert_book` function, and row-level-security policies that restrict records to the authenticated owner.
 
 Before relying on an older manually configured project, compare its schema and policies with the migrations. Existing permissive policies must be removed manually if their names differ from the policies in this repository.
+
+### Upgrade an existing library to 1.1
+
+Apply the library organization migration first and the analysis limit migration second. Verify the live project uses the owner policies and case-insensitive book index in the earlier migrations. Review the migration history before applying SQL to a manually created project. The backend test suite replays the upgrade with synthetic accounts in an isolated PostgreSQL database.
+
+Deploy the backend only after the database exposes `reserve_analysis()` to authenticated users. It checks the verified caller’s 20-request sliding hourly window before the first model call. A rejected request returns 429 with a retry delay. A missing or unavailable counter stops analysis. No Redis credentials are needed.
+
+The iPhone app can still read and save with the previous schema. Refresh Library after migrating to enable editing, stars, sort preferences and custom ordering. New analyses may include a short passage title. Existing notes keep their previews until renamed.
+
+### Library controls
+
+Tap a star to pin a book or a passage inside its book. Tap the ellipsis to edit the book title and shared author, or the individual passage title. Use the sort button for recent, oldest, alphabetical or custom order. Drag a handle within its group to switch to Custom. VoiceOver users can adjust the handle up or down. Changing the sort leaves manual positions and original passage numbers intact.
 
 ## Run on a personal iPhone
 
@@ -79,7 +91,7 @@ The mobile target uses Expo SDK 57, UIKit scenes and iOS 16.4. React Native comp
 
 - Deploy the backend from `apps/backend` only after `npm run validate` passes.
 - Confirm `/api/health` returns HTTP 200 after deployment.
-- Do not expose `OPENAI_API_KEY` or Upstash credentials in mobile environment variables.
+- Do not expose `OPENAI_API_KEY` or privileged Supabase credentials in mobile environment variables.
 - Increment the iOS `buildNumber` for every uploaded App Store Connect build.
 - Review `docs/APPLE_DISTRIBUTION_REQUIREMENTS.md` before TestFlight or App Store submission.
 

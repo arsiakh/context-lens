@@ -12,6 +12,7 @@ export class SaveError extends Error {
 export interface SaveNoteInput {
   userId: string;
   bookTitle: string;
+  author?: string | null;
   passageText: string;
   annotations: AnalyzeResponse;
 }
@@ -27,7 +28,7 @@ export interface SaveResult {
 }
 
 export interface SaveGateway {
-  upsertBook(title: string, userId: string): Promise<string>;
+  upsertBook(title: string, userId: string, author?: string | null): Promise<string>;
   insertNote(input: InsertNoteInput): Promise<string>;
 }
 
@@ -38,12 +39,13 @@ export function normalizeBookTitle(title: string): string {
 export async function saveBookWithGateway(
   gateway: SaveGateway,
   title: string,
-  userId: string
+  userId: string,
+  author?: string | null
 ): Promise<string> {
   const normalizedTitle = normalizeBookTitle(title);
   if (!normalizedTitle) throw new SaveError("invalid_input", "Add a book title before saving.");
   if (!userId) throw new SaveError("unauthenticated", "Sign in again before saving.");
-  return gateway.upsertBook(normalizedTitle, userId);
+  return gateway.upsertBook(normalizedTitle, userId, author?.trim() || null);
 }
 
 export async function saveNoteWithGateway(
@@ -54,7 +56,7 @@ export async function saveNoteWithGateway(
     throw new SaveError("invalid_input", "There is no passage to save.");
   }
 
-  const bookId = await saveBookWithGateway(gateway, input.bookTitle, input.userId);
+  const bookId = await saveBookWithGateway(gateway, input.bookTitle, input.userId, input.author);
   const noteId = await gateway.insertNote({
     ...input,
     bookId,

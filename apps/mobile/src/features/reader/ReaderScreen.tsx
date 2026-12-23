@@ -35,6 +35,10 @@ import {
   type FeedbackAnnotation,
 } from "../../services/supabase/feedbackLogic";
 import type { InBookRef, RealWorldRef, VocabItem } from "../../types";
+import ScreenHeader from "../../ui/components/ScreenHeader";
+import TitleEditor from "../library/TitleEditor";
+import { getNotePreview } from "../../services/supabase/libraryLogic";
+import { Ionicons } from "@expo/vector-icons";
 import { colors, radii, spacing, typography } from "../../ui/theme";
 import { getPopoverLayout, type PopoverAnchor } from "./getPopoverLayout";
 import { renderAnnotatedText, type AnnotatedTextSegment } from "./renderAnnotatedText";
@@ -95,6 +99,9 @@ export default function ReaderScreen({
       latencyMarks.readerRenderedAt,
     ]
   );
+  const [editing, setEditing] = useState(false);
+  const goBack = () => embedded ? navigation.navigate("Capture") : navigation.goBack();
+  const edges = embedded ? (["top"] as const) : (["top", "bottom"] as const);
   const [titleDraft, setTitleDraft] = useState("");
   const [selectedVocab, setSelectedVocab] = useState<VocabSelection>(null);
   const [selectedReference, setSelectedReference] = useState<ReferenceSelection>(null);
@@ -167,13 +174,17 @@ export default function ReaderScreen({
     return () => clearInterval(interval);
   }, [analyzeError?.retryAfterSeconds, analyzeError?.message]);
 
-  if (!savedNote && analyzeStatus === "analyzing") {
+  if (!savedNote && analyzeStatus !== "error" && (!currentReaderResponse || analyzeStatus !== "done")) {
+    const busy = analyzeStatus === "analyzing";
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.brown} />
-        <Text style={styles.muted}>Analyzing passage…</Text>
-        {embedded && <TouchableOpacity style={styles.analysisBack} onPress={() => navigation.navigate("Capture")}><Text style={styles.analysisBackText}>Back to Capture</Text></TouchableOpacity>}
-      </View>
+      <SafeAreaView style={styles.stateShell} edges={edges}>
+        <ScreenHeader title="Analysis" onBack={goBack} />
+        <View style={styles.centered}>
+          {busy && <ActivityIndicator size="large" color={colors.brown} />}
+          <Text style={styles.muted}>{busy ? "Analyzing passage…" : "No analysis yet. Capture a passage to begin."}</Text>
+          {!busy && <TouchableOpacity style={styles.analysisBack} onPress={goBack}><Text style={styles.analysisBackText}>Capture a passage</Text></TouchableOpacity>}
+        </View>
+      </SafeAreaView>
     );
   }
 
@@ -181,15 +192,8 @@ export default function ReaderScreen({
     const retryCountdown = getRetryCountdownSeconds(analyzeError?.retryAfterSeconds, retryCountdownElapsedMs);
     const retryDisabled = retryCountdown != null && retryCountdown > 0;
     return (
-      <SafeAreaView style={styles.stateShell} edges={["top", "bottom"]}>
-        <TouchableOpacity
-          accessibilityLabel="Back"
-          accessibilityRole="button"
-          style={styles.stateBackButton}
-          onPress={() => embedded ? navigation.navigate("Capture") : navigation.goBack()}
-        >
-          <Text style={styles.backButtonText}>‹</Text>
-        </TouchableOpacity>
+      <SafeAreaView style={styles.stateShell} edges={edges}>
+        <ScreenHeader title="Analysis" onBack={goBack} />
         <View style={styles.centered}>
         <View style={styles.errorBanner}>
           <Text style={styles.errorTitle}>{getAnalyzeErrorTitle(analyzeError)}</Text>
@@ -212,23 +216,14 @@ export default function ReaderScreen({
     );
   }
 
-  const readerResponse = currentReaderResponse;
-  if (!readerResponse || (!savedNote && analyzeStatus !== "done")) {
-    return (
-      <View style={styles.centered}>
-        <Text style={styles.muted}>No analysis yet. Capture a passage to begin.</Text>
-        {embedded && <TouchableOpacity style={styles.analysisBack} onPress={() => navigation.navigate("Capture")}><Text style={styles.analysisBackText}>Capture a passage</Text></TouchableOpacity>}
-      </View>
-    );
-  }
-
-  const response = readerResponse;
+  if (!currentReaderResponse) return null;
+  const response = currentReaderResponse;
   const { bookInference, vocab, inBookRefs, realWorldRefs } = response;
   const text = savedNote?.passageText ?? response.normalizedText ?? normalizedText ?? "";
   const totalAnnotations = vocab.length + inBookRefs.length + realWorldRefs.length;
   const displayTitle = savedNote?.bookTitle ?? confirmedBookTitle ?? bookInference.title ?? "Unknown";
   const displayByline = savedNote
-    ? `Saved ${formatReaderDate(savedNote.createdAt)}`
+    ? [savedNote.bookTitle, savedNote.author].filter(Boolean).join(" · ")
     : authorHint.trim() || "Reading analysis";
   const segments = renderAnnotatedText(text, vocab, inBookRefs, realWorldRefs);
 
@@ -245,6 +240,7 @@ export default function ReaderScreen({
       await saveNote({
         userId: user.id,
         bookTitle: displayTitle,
+        author: authorHint,
         passageText: text,
         annotations: response,
       });
@@ -291,25 +287,26 @@ export default function ReaderScreen({
       imageStyle={styles.readerPaperTexture}
       resizeMode="cover"
     >
-    <SafeAreaView style={styles.readerShell} edges={["top", "bottom"]}>
+    <SafeAreaView style={styles.readerShell} edges={edges}>
       <StatusBar style="dark" />
-      <View style={styles.readerHeader}>
-        <TouchableOpacity
-          accessibilityLabel="Back"
-          style={styles.backButton}
-          onPress={() => embedded ? navigation.navigate("Capture") : navigation.goBack()}
-        >
-          <Text style={styles.backButtonText}>‹</Text>
-        </TouchableOpacity>
-        <View style={styles.readerHeading}>
-          <Text style={styles.readerEyebrow} numberOfLines={1}>{displayTitle}</Text>
-          <Text style={styles.readerByline} numberOfLines={1}>{displayByline}</Text>
-        </View>
-        <View style={styles.insightPill}>
-          <View style={styles.insightDot} />
-          <Text style={styles.insightPillText}>{totalAnnotations} insights</Text>
-        </View>
-      </View>
+      <ScreenHeader
+        title={savedNote ? savedNote.title || getNotePreview(text) : displayTitle}
+        subtitle={displayByline}
+        onBack={goBack}
+        action={savedNote && !savedNote.legacy ? (
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Edit passage title" style={styles.editTitle} onPress={() => setEditing(true)}>
+            <Ionicons name="ellipsis-horizontal" size={22} color={colors.brownDeep} />
+          </TouchableOpacity>
+        ) : undefined}
+      />
+      {savedNote && editing && user && <TitleEditor
+        userId={user.id} id={savedNote.noteId} title={savedNote.title}
+        onCancel={() => setEditing(false)}
+        onSaved={(title) => {
+          navigation.setParams({ savedNote: { ...savedNote, title } });
+          setEditing(false);
+        }}
+      />}
 
       <ScrollView
         horizontal
@@ -317,6 +314,10 @@ export default function ReaderScreen({
         contentContainerStyle={styles.legendContent}
         showsHorizontalScrollIndicator={false}
       >
+        <View style={styles.insightPill}>
+          <View style={styles.insightDot} />
+          <Text style={styles.insightPillText}>{totalAnnotations} insights</Text>
+        </View>
         <LegendChip marker="H" label="Vocabulary" kind="vocab" />
         <LegendChip marker="U" label="Real-world" kind="realWorld" />
         <LegendChip marker="B" label="In-book" kind="inBook" />
@@ -371,7 +372,9 @@ export default function ReaderScreen({
         </View>
       )}
 
-      <View style={styles.saveBar}>
+      {savedNote ? (
+        <Text style={styles.savedMeta}>#{savedNote.passageNumber} · Saved {formatReaderDate(savedNote.createdAt)}</Text>
+      ) : <View style={styles.saveBar}>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={saveStatus === "saved" ? "Passage saved" : "Save passage to Library"}
@@ -385,7 +388,7 @@ export default function ReaderScreen({
             <Text style={styles.saveButtonText}>{saveStatus === "saved" ? "Saved ✓" : "Save passage"}</Text>
           )}
         </TouchableOpacity>
-      </View>
+      </View>}
 
       {__DEV__ && <LatencyOverlay breakdown={latencyBreakdown} />}
 
@@ -896,17 +899,6 @@ function ModalBlur({ blurTarget }: { blurTarget: RefObject<View | null> }) {
 const styles = StyleSheet.create({
   blurTarget: { flex: 1, backgroundColor: colors.paper },
   stateShell: { flex: 1, backgroundColor: colors.paper },
-  stateBackButton: {
-    position: "absolute",
-    zIndex: 1,
-    top: spacing.lg,
-    left: spacing.lg,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   modalOverlay: { flex: 1 },
   readerPaper: { flex: 1 },
   readerPaperTexture: { opacity: 0.72 },
@@ -914,52 +906,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "rgba(226, 217, 207, 0.42)",
   },
-  readerHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-  },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.glass,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
-    shadowColor: colors.shadow,
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-  },
-  backButtonText: {
-    color: colors.brown,
-    fontSize: 27,
-    lineHeight: 28,
-    fontWeight: "300",
-    marginTop: -2,
-  },
-  readerHeading: { flex: 1, minWidth: 0 },
-  readerEyebrow: {
-    color: colors.brown,
-    fontSize: 10,
-    lineHeight: 13,
-    fontWeight: "700",
-    letterSpacing: 1.35,
-    textTransform: "uppercase",
-  },
-  readerByline: {
-    marginTop: 2,
-    color: colors.ink,
-    fontSize: 14,
-    lineHeight: 18,
-    fontFamily: typography.reading,
-    fontWeight: "600",
-  },
+  editTitle: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.glass },
+  savedMeta: { textAlign: "center", color: colors.inkSoft, fontSize: 13, padding: 14 },
   insightPill: {
     height: 31,
     flexDirection: "row",

@@ -3,11 +3,22 @@ export interface User {
   email: string | null;
 }
 
-export interface Book {
+export type SortMode = "latest" | "oldest" | "alphabetical" | "custom";
+export interface LibraryItem {
   id: string;
+  title: string | null;
+  createdAt: string;
+  isPinned: boolean;
+  sortPosition: number | null;
+}
+
+export interface Book extends LibraryItem {
+  author: string | null;
+  passageCount: number;
+  latestPassageAt: string | null;
+  notesSortMode: SortMode;
   userId: string;
   title: string;
-  createdAt: string;
 }
 
 export interface VocabItem {
@@ -54,12 +65,11 @@ export interface AnalyzeResponse {
   };
 }
 
-export interface Note {
-  id: string;
+export interface Note extends LibraryItem {
+  passageNumber: number;
   userId: string;
   bookId: string;
   passageText: string;
   annotations: AnalyzeResponse;
   schemaVersion: number;
-  createdAt: string;
 }

@@ -13,6 +13,10 @@ import { colors } from "../ui/theme";
 
 export interface SavedNoteReaderParams {
   noteId: string;
+  title: string | null;
+  passageNumber: number;
+  legacy?: boolean;
+  author: string | null;
   bookId: string;
   bookTitle: string;
   passageText: string;
@@ -23,7 +27,7 @@ export interface SavedNoteReaderParams {
 export type RootStackParamList = {
   SignIn: undefined;
   AppTabs: NavigatorScreenParams<AppTabParamList> | undefined;
-  BookDetail: { bookId: string; title: string };
+  BookDetail: { bookId: string; title: string; author: string | null };
   SavedReader: { savedNote: SavedNoteReaderParams };
 };
 

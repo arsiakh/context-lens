@@ -10,13 +10,16 @@ import {
 } from "./saveNoteLogic";
 
 const supabaseSaveGateway: SaveGateway = {
-  async upsertBook(title, userId) {
+  async upsertBook(title, userId, author) {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError || sessionData.session?.user.id !== userId) {
       throw new SaveError("unauthenticated", "Your session expired. Sign in again before saving.");
     }
 
-    const { data, error } = await supabase.rpc("upsert_book", { p_title: title });
+    let { data, error } = await supabase.rpc("save_library_book", { p_title: title, p_author: author ?? null });
+    if (error?.code === "PGRST202") {
+      ({ data, error } = await supabase.rpc("upsert_book", { p_title: title }));
+    }
     if (error) {
       if (__DEV__) console.warn("[Save] book upsert failed", {
         code: error.code,
@@ -33,17 +36,19 @@ const supabaseSaveGateway: SaveGateway = {
   },
 
   async insertNote(input: InsertNoteInput) {
-    const { data, error } = await supabase
-      .from("notes")
-      .insert({
-        user_id: input.userId,
-        book_id: input.bookId,
-        passage_text: input.passageText,
-        annotations: input.annotations,
-        schema_version: input.schemaVersion,
-      })
-      .select("id")
-      .single();
+    const row = {
+      user_id: input.userId,
+      book_id: input.bookId,
+      passage_text: input.passageText,
+      annotations: input.annotations,
+      schema_version: input.schemaVersion,
+    };
+    let { data, error } = await supabase.from("notes")
+      .insert({ ...row, title: input.annotations.passageTitle?.trim() || null }).select("id").single();
+    // Only retry a definite pre-insert schema rejection, never a lost response.
+    if (error?.code === "PGRST204") {
+      ({ data, error } = await supabase.from("notes").insert(row).select("id").single());
+    }
 
     if (error) {
       if (__DEV__) console.warn("[Save] note insert failed", {
